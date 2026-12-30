@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Matematyczna Przygoda - Nauka i Zabawa</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka (przyjazna, zaokrąglona czcionka dla dzieci) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Fredoka', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        candy: {
+                            pink: '#FF6B9D',
+                            purple: '#9B5DE5',
+                            blue: '#00BBF9',
+                            mint: '#00F5D4',
+                            yellow: '#FEE440',
+                            orange: '#FF9F1C',
+                        }
+                    },
+                    boxShadow: {
+                        'game': '0 6px 0 0 rgba(0, 0, 0, 0.12)',
+                        'game-sm': '0 4px 0 0 rgba(0, 0, 0, 0.12)',
+                        'game-active': '0 2px 0 0 rgba(0, 0, 0, 0.12)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #f3e8ff 50%, #fce7f3 100%);
+            min-height: 100dvh;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .btn-press {
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .btn-press:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 0 rgba(0, 0, 0, 0.12) !important;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .pop-in {
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.8); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+            40%, 60% { transform: translate3d(6px, 0, 0); }
+        }
+        .pulse-slow {
+            animation: pulseSlow 2.5s infinite;
+        }
+        @keyframes pulseSlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        /* Konfetti canvas */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+        /* Ukrycie paska przewijania */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="text-slate-800 pb-24">
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- GÓRNY PASEK (HEADER) -->
+    <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b-2 border-purple-100 shadow-sm">
+        <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <!-- Profil / Awatar -->
+            <button onclick="openAvatarPicker()" class="flex items-center gap-2 bg-purple-50 hover:bg-purple-100 px-3 py-1.5 rounded-2xl border-2 border-purple-200 btn-press shadow-game-sm">
+                <span id="header-avatar" class="text-2xl leading-none">🦊</span>
+                <div class="text-left leading-tight">
+                    <div id="header-title" class="text-xs font-bold text-purple-600 uppercase tracking-wide">Odkrywca</div>
+                    <div class="text-[11px] font-semibold text-slate-500">Zmień</div>
+                </div>
+            </button>
+
+            <!-- Liczniki: Seria & Punkty -->
+            <div class="flex items-center gap-2">
+                <!-- Seria (Streak) -->
+                <div id="streak-badge" class="flex items-center gap-1 bg-orange-100 border-2 border-orange-300 px-2.5 py-1 rounded-2xl font-bold text-orange-600 text-sm transition-all">
+                    <span>🔥</span>
+                    <span id="header-streak">0</span>
+                </div>
+                <!-- Punkty -->
+                <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-300 px-3 py-1 rounded-2xl font-bold text-amber-700 text-base shadow-sm">
+                    <span class="text-lg">⭐</span>
+                    <span id="header-points">0</span>
+                </div>
+                <!-- Dźwięk -->
+                <button id="sound-toggle" onclick="toggleSound()" class="w-10 h-10 flex items-center justify-center bg-sky-50 border-2 border-sky-200 rounded-2xl text-xl btn-press shadow-game-sm" aria-label="Dźwięk">
+                    🔊
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- GŁÓWNA ZAWARTOŚĆ -->
+    <main class="max-w-lg mx-auto px-4 pt-4">
+
+        <!-- EKRAN 1: GRAJ (MENU GŁÓWNE) -->
+        <section id="view-play" class="fade-in space-y-5">
+            <!-- Cel dnia -->
+            <div id="daily-quest-card" class="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-3xl p-4 text-white shadow-game border-2 border-white/40">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-2xl">🎯</span>
+                        <div>
+                            <h2 class="font-bold text-base leading-tight">Cel Dnia</h2>
+                            <p class="text-xs text-white/90">Rozwiąż 10 zadań dzisiaj</p>
+                        </div>
+                    </div>
+                    <div id="daily-reward-badge" class="bg-yellow-300 text-amber-900 font-bold text-xs px-2.5 py-1 rounded-full shadow-sm">
+                        +50 pkt
+                    </div>
+                </div>
+                <div class="w-full bg-white/30 rounded-full h-3.5 overflow-hidden p-0.5">
+                    <div id="daily-progress-bar" class="bg-yellow-300 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <div class="flex justify-between items-center mt-1.5 text-xs font-semibold">
+                    <span id="daily-progress-text">0 / 10 zadań</span>
+                    <button id="daily-claim-btn" onclick="claimDailyQuest()" class="hidden bg-white text-purple-600 px-3 py-1 rounded-xl font-bold shadow-sm btn-press">
+                        Odbierz nagrodę! 🎁
+                    </button>
+                </div>
+            </div>
+
+            <!-- Wybór poziomu trudności -->
+            <div class="bg-white/90 rounded-3xl p-3.5 border-2 border-purple-100 shadow-sm">
+                <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 text-center">Wybierz poziom trudności</div>
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="setDifficulty('easy')" id="diff-easy" class="py-2.5 px-2 rounded-2xl border-2 font-bold text-sm btn-press transition-all flex flex-col items-center">
+                        <span>🌱 Łatwy</span>
+                        <span class="text-[11px] font-medium opacity-80">Kl. 2 • 10 pkt</span>
+                    </button>
+                    <button onclick="setDifficulty('medium')" id="diff-medium" class="py-2.5 px-2 rounded-2xl border-2 font-bold text-sm btn-press transition-all flex flex-col items-center">
+                        <span>🚀 Średni</span>
+                        <span class="text-[11px] font-medium opacity-80">Kl. 3 • 20 pkt</span>
+                    </button>
+                    <button onclick="setDifficulty('hard')" id="diff-hard" class="py-2.5 px-2 rounded-2xl border-2 font-bold text-sm btn-press transition-all flex flex-col items-center">
+                        <span>👑 Mistrz</span>
+                        <span class="text-[11px] font-medium opacity-80">Wyzwanie • 35 pkt</span>
+                    </button>
+                </div>
+                <!-- Przełącznik Trybu Super Hard -->
+                <button onclick="toggleSuperHard()" id="super-hard-toggle-home" class="mt-3 w-full py-3 px-4 rounded-2xl border-2 transition-all btn-press flex items-center justify-between gap-3 bg-slate-50 border-slate-200 text-slate-700">
+                    <div class="flex items-center gap-2.5 text-left">
+                        <span class="text-2xl leading-none">🔥</span>
+                        <div>
+                            <div class="font-bold text-sm leading-tight">Tryb Super Hard</div>
+                            <div class="text-[11px] font-medium opacity-80">Wpisuj wynik ręcznie • 2× więcej punktów!</div>
+                        </div>
+                    </div>
+                    <div id="super-hard-pill-home" class="w-12 h-7 rounded-full bg-slate-300 p-1 transition-colors flex items-center">
+                        <div class="w-5 h-5 rounded-full bg-white shadow-sm transition-transform"></div>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Kategorie Gier -->
+            <div>
+                <h2 class="text-lg font-bold text-slate-700 mb-3 flex items-center gap-2">
+                    <span>🎮</span> Wybierz przygodę
+                </h2>
+                <div class="grid grid-cols-2 gap-3.5">
+                    <!-- Dodawanie i odejmowanie -->
+                    <button onclick="startCategory('addsub')" class="bg-gradient-to-br from-emerald-400 to-teal-500 text-white rounded-3xl p-4 text-left shadow-game border-2 border-emerald-300 btn-press flex flex-col justify-between min-h-[126px]">
+                        <span class="text-3xl mb-2">➕➖</span>
+                        <div>
+                            <div class="font-bold text-base leading-tight">Dodawanie i odejmowanie</div>
+                            <div class="text-xs text-emerald-50 mt-0.5">Zakres do 20, 50 i 100</div>
+                        </div>
+                    </button>
+
+                    <!-- Tabliczka mnożenia -->
+                    <button onclick="openMultPicker()" class="bg-gradient-to-br from-sky-400 to-blue-500 text-white rounded-3xl p-4 text-left shadow-game border-2 border-sky-300 btn-press flex flex-col justify-between min-h-[126px]">
+                        <span class="text-3xl mb-2">✖️</span>
+                        <div>
+                            <div class="font-bold text-base leading-tight">Tabliczka mnożenia</div>
+                            <div class="text-xs text-sky-50 mt-0.5">Wybierz zakres lub liczbę</div>
+                        </div>
+                    </button>
+
+                    <!-- Dzielenie -->
+                    <button onclick="startCategory('div')" class="bg-gradient-to-br from-violet-400 to-purple-600 text-white rounded-3xl p-4 text-left shadow-game border-2 border-violet-300 btn-press flex flex-col justify-between min-h-[126px]">
+                        <span class="text-3xl mb-2">➗</span>
+                        <div>
+                            <div class="font-bold text-base leading-tight">Dzielenie</div>
+                            <div class="text-xs text-purple-100 mt-0.5">Bez reszty w tabliczce</div>
+                        </div>
+                    </button>
+
+                    <!-- Kolejność działań -->
+                    <button onclick="startCategory('order')" class="bg-gradient-to-br from-amber-400 to-orange-500 text-white rounded-3xl p-4 text-left shadow-game border-2 border-amber-300 btn-press flex flex-col justify-between min-h-[126px]">
+                        <span class="text-3xl mb-2">🔢</span>
+                        <div>
+                            <div class="font-bold text-base leading-tight">Kolejność działań</div>
+                            <div class="text-xs text-amber-50 mt-0.5">Nawiasy i mnożenie</div>
+                        </div>
+                    </button>
+
+                    <!-- Zadania tekstowe -->
+                    <button onclick="startCategory('word')" class="bg-gradient-to-br from-pink-400 to-rose-500 text-white rounded-3xl p-4 text-left shadow-game border-2 border-pink-300 btn-press flex flex-col justify-between min-h-[126px]">
+                        <span class="text-3xl mb-2">📖</span>
+                        <div>
+                            <div class="font-bold text-base leading-tight">Zadania tekstowe</div>
+                            <div class="text-xs text-pink-50 mt-0.5">Zagadki i historie</div>
+                        </div>
+                    </button>
+
+                    <!-- Mieszany Turniej -->
+                    <button onclick="startCategory('mixed')" class="bg-gradient-to-br from-fuchsia-500 to-indigo-600 text-white rounded-3xl p-4 text-left shadow-game border-2 border-fuchsia-300 btn-press flex flex-col justify-between min-h-[126px]">
+                        <span class="text-3xl mb-2">🏆</span>
+                        <div>
+                            <div class="font-bold text-base leading-tight">Turniej Mistrzów</div>
+                            <div class="text-xs text-fuchsia-100 mt-0.5">Miksuj wszystko! (+bonus)</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EKRAN ROZGRYWKI (AKTYWNE ZADANIE) -->
+        <section id="view-game" class="hidden fade-in space-y-4">
+            <!-- Górny pasek gry -->
+            <div class="flex items-center justify-between gap-2">
+                <button onclick="exitGame()" class="bg-white border-2 border-slate-200 px-3.5 py-2 rounded-2xl font-bold text-slate-600 text-sm shadow-game-sm btn-press flex items-center gap-1">
+                    ⬅️ Menu
+                </button>
+                <div id="game-category-label" class="bg-purple-100 text-purple-700 border-2 border-purple-200 px-3.5 py-1.5 rounded-2xl font-bold text-xs uppercase tracking-wide">
+                    Mnożenie
+                </div>
+                <button onclick="toggleInputMode()" id="input-mode-btn" class="bg-sky-50 border-2 border-sky-200 px-3 py-2 rounded-2xl font-bold text-sky-700 text-xs shadow-game-sm btn-press">
+                    ⌨️ Klawiatura
+                </button>
+            </div>
+
+            <!-- Karta z pytaniem -->
+            <div id="question-card" class="bg-white rounded-[2rem] p-6 border-4 border-purple-200 shadow-game text-center relative overflow-hidden">
+                <!-- Pasek nagrody za zadanie -->
+                <div class="flex justify-between items-center mb-4">
+                    <span id="q-points-badge" class="bg-amber-100 text-amber-700 font-bold text-xs px-3 py-1 rounded-full border border-amber-300">
+                        +20 pkt
+                    </span>
+                    <button onclick="useHint()" id="hint-btn" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-bold text-xs px-3 py-1 rounded-full border border-indigo-200 btn-press flex items-center gap-1">
+                        💡 Podpowiedź
+                    </button>
+                </div>
+
+                <!-- Treść pytania -->
+                <div id="question-text" class="text-4xl font-bold text-slate-800 my-4 leading-snug tracking-tight">
+                    7 × 8 = ?
+                </div>
+
+                <!-- Pole podpowiedzi -->
+                <div id="hint-box" class="hidden mt-3 bg-indigo-50 border-2 border-indigo-200 text-indigo-800 rounded-2xl p-3 text-sm font-medium text-left">
+                    <!-- Dynamiczna podpowiedź -->
+                </div>
+
+                <!-- Pole informacji zwrotnej (Poprawne / Błędne) -->
+                <div id="feedback-box" class="hidden mt-4 rounded-2xl p-3.5 text-center font-bold pop-in">
+                    <!-- Dynamiczna treść -->
+                </div>
+            </div>
+
+            <!-- TRYB 1: 4 Duże przyciski wyboru -->
+            <div id="choices-container" class="grid grid-cols-2 gap-3.5 pt-1">
+                <!-- Generowane dynamicznie -->
+            </div>
+
+            <!-- TRYB 2: Własna klawiatura numeryczna (dla telefonu) -->
+            <div id="numpad-container" class="hidden space-y-3">
+                <div class="bg-white border-4 border-sky-200 rounded-2xl py-3 px-4 text-center text-3xl font-bold text-slate-800 min-h-[60px] flex items-center justify-center shadow-inner" id="numpad-display">
+                    ?
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <button onclick="numpadPress('1')" class="bg-white border-2 border-slate-200 rounded-2xl py-3.5 text-2xl font-bold shadow-game-sm btn-press">1</button>
+                    <button onclick="numpadPress('2')" class="bg-white border-2 border-slate-200 rounded-2xl py-3.5 text-2xl font-bold shadow-game-sm btn-press">2</button>
+                    <button onclick="numpadPress('3')" class="bg-white border-2 border-slate-200 rounded-2xl py-3.5 text-2xl font-bold shadow-game-sm btn-press">3</button>
+                    <button onclick="numpadPress('4')" class="bg-white border-2 border-slate-200 rounded-2xl py-3.5 text-2xl font-bold shadow-game-sm btn-press">4</button>
+                    <button onclick="numpadPress('5')" class="bg-white border-2 border-slate-200 rounded-2xl py-3.5 text-2xl font-bold shadow-game-sm btn-press">5</button>
+                    <button onclick="numpadPress('6')" class="bg-white border-2 border-slate-200 rounded-2xl py-3.5 text-2xl font-bold shadow-game-sm btn-press">6</button>
+                    <button onclick="numpadPress('7')" class="bg-white border-2 border-slate-200 rounded-2xl py-3.5 text-2xl font-bold shadow-game-sm btn-press">7</button>
+                    <button onclick="numpadPress('8')" class="bg-white border-2 border-slate-200 rounded-2xl py-3.5 text-2xl font-bold shadow-game-sm btn-press">8</button>
+                    <button onclick="numpadPress('9')" class="bg-white border-2 border-slate-200 rounded-2xl py-3.5 text-2xl font-bold shadow-game-sm btn-press">9</button>
+                    <button onclick="numpadClear()" class="bg-rose-100 border-2 border-rose-300 text-rose-600 rounded-2xl py-3.5 text-xl font-bold shadow-game-sm btn-press">⌫</button>
+                    <button onclick="numpadPress('0')" class="bg-white border-2 border-slate-200 rounded-2xl py-3.5 text-2xl font-bold shadow-game-sm btn-press">0</button>
+                    <button onclick="submitNumpad()" class="bg-emerald-500 border-2 border-emerald-600 text-white rounded-2xl py-3.5 text-xl font-bold shadow-game-sm btn-press">OK ✅</button>
+                </div>
+            </div>
+
+            <!-- Przycisk Następne pytanie (po udzieleniu odpowiedzi) -->
+            <button id="next-btn" onclick="nextQuestion()" class="hidden w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold text-xl py-4 rounded-3xl shadow-game border-2 border-purple-300 btn-press">
+                Następne zadanie ➡️
+            </button>
+        </section>
+
+        <!-- EKRAN 2: NAGRODY (SKLEP) -->
+        <section id="view-rewards" class="hidden fade-in space-y-4">
+            <div class="bg-gradient-to-r from-amber-400 to-orange-400 rounded-3xl p-4 text-white shadow-game border-2 border-amber-300 flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl font-bold">Sklep z Nagrodami 🎁</h2>
+                    <p class="text-xs text-amber-50">Wymień zdobyte punkty na nagrody!</p>
+                </div>
+                <div class="bg-white/25 backdrop-blur-sm px-3.5 py-2 rounded-2xl font-bold text-xl flex items-center gap-1">
+                    <span>⭐</span><span id="shop-points">0</span>
+                </div>
+            </div>
+
+            <!-- Zakładki sklepu -->
+            <div class="grid grid-cols-3 gap-2 bg-white/80 p-1.5 rounded-2xl border-2 border-purple-100">
+                <button onclick="switchShopTab('parent')" id="shop-tab-parent" class="py-2 rounded-xl font-bold text-xs transition-all">Nagrody Rodziców</button>
+                <button onclick="switchShopTab('avatars')" id="shop-tab-avatars" class="py-2 rounded-xl font-bold text-xs transition-all">Moje Awatary</button>
+                <button onclick="switchShopTab('vouchers')" id="shop-tab-vouchers" class="py-2 rounded-xl font-bold text-xs transition-all relative">
+                    Kupony
+                    <span id="voucher-count-badge" class="hidden absolute -top-1.5 -right-1 bg-rose-500 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center border-2 border-white">0</span>
+                </button>
+            </div>
+
+            <!-- Zawartość zakładek -->
+            <div id="shop-content-parent" class="space-y-3"></div>
+            <div id="shop-content-avatars" class="hidden grid grid-cols-3 gap-3"></div>
+            <div id="shop-content-vouchers" class="hidden space-y-3"></div>
+        </section>
+
+        <!-- EKRAN 3: OSIĄGNIĘCIA (ODZNAKI) -->
+        <section id="view-achievements" class="hidden fade-in space-y-4">
+            <div class="bg-gradient-to-r from-cyan-400 to-blue-500 rounded-3xl p-4 text-white shadow-game border-2 border-cyan-300">
+                <h2 class="text-xl font-bold">Twoje Osiągnięcia 🏅</h2>
+                <p class="text-xs text-cyan-50">Zbieraj odznaki i pobijaj rekordy!</p>
+            </div>
+
+            <!-- Podsumowanie statystyk -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="bg-white rounded-2xl p-3 border-2 border-purple-100 text-center shadow-sm">
+                    <div class="text-2xl font-bold text-purple-600" id="stat-total-solved">0</div>
+                    <div class="text-[11px] font-bold text-slate-500">Rozwiązanych</div>
+                </div>
+                <div class="bg-white rounded-2xl p-3 border-2 border-orange-100 text-center shadow-sm">
+                    <div class="text-2xl font-bold text-orange-500" id="stat-best-streak">0</div>
+                    <div class="text-[11px] font-bold text-slate-500">Najl. seria</div>
+                </div>
+                <div class="bg-white rounded-2xl p-3 border-2 border-emerald-100 text-center shadow-sm">
+                    <div class="text-2xl font-bold text-emerald-500" id="stat-total-points">0</div>
+                    <div class="text-[11px] font-bold text-slate-500">Suma pkt</div>
+                </div>
+            </div>
+
+            <!-- Lista odznak -->
+            <div id="badges-grid" class="grid grid-cols-2 gap-3"></div>
+        </section>
+
+        <!-- EKRAN 4: DLA RODZICA -->
+        <section id="view-parent" class="hidden fade-in space-y-4">
+            <!-- Brama zabezpieczająca (PIN / Matematyczne pytanie) -->
+            <div id="parent-gate" class="bg-white rounded-3xl p-6 border-2 border-slate-200 shadow-game text-center space-y-4">
+                <div class="text-5xl">🔒</div>
+                <h2 class="text-xl font-bold text-slate-800">Strefa Rodzica</h2>
+                <p class="text-sm text-slate-500">Aby wejść i zarządzać nagrodami, rozwiąż działanie dla dorosłych:</p>
+                <div id="parent-gate-question" class="text-2xl font-bold text-purple-600 bg-purple-50 py-3 rounded-2xl border-2 border-purple-100">
+                    14 × 3 + 5 = ?
+                </div>
+                <input id="parent-gate-input" type="number" inputmode="numeric" placeholder="Wpisz wynik..." class="w-full text-center text-xl font-bold py-3 px-4 rounded-2xl border-2 border-slate-300 focus:border-purple-500 outline-none">
+                <button onclick="checkParentGate()" class="w-full bg-purple-600 text-white font-bold py-3.5 rounded-2xl shadow-game-sm btn-press">
+                    Odblokuj Panel 🔓
+                </button>
+                <div id="parent-gate-error" class="hidden text-rose-500 font-bold text-sm">Błędny wynik, spróbuj ponownie!</div>
+            </div>
+
+            <!-- Odblokowany panel rodzica -->
+            <div id="parent-dashboard" class="hidden space-y-5">
+                <div class="bg-slate-800 text-white rounded-3xl p-4 flex items-center justify-between shadow-game">
+                    <div>
+                        <h2 class="text-lg font-bold">Panel Rodzica ⚙️</h2>
+                        <p class="text-xs text-slate-300">Zarządzaj nagrodami i postępami</p>
+                    </div>
+                    <button onclick="lockParentPanel()" class="bg-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold btn-press">
+                        Zablokuj 🔒
+                    </button>
+                </div>
+
+                <!-- Kupony do realizacji -->
+                <div class="bg-white rounded-3xl p-4 border-2 border-slate-200 shadow-sm space-y-3">
+                    <h3 class="font-bold text-base text-slate-800 flex items-center gap-2">
+                        <span>🎟️</span> Kupony do zrealizowania
+                    </h3>
+                    <div id="parent-vouchers-list" class="space-y-2"></div>
+                </div>
+
+                <!-- Dodaj nową nagrodę -->
+                <div class="bg-white rounded-3xl p-4 border-2 border-slate-200 shadow-sm space-y-3">
+                    <h3 class="font-bold text-base text-slate-800 flex items-center gap-2">
+                        <span>➕</span> Dodaj nową nagrodę
+                    </h3>
+                    <div class="flex gap-2">
+                        <input id="new-reward-emoji" type="text" value="🎁" maxlength="2" class="w-14 text-center text-2xl py-2 rounded-xl border-2 border-slate-200" placeholder="Emoji">
+                        <input id="new-reward-title" type="text" class="flex-1 py-2 px-3 rounded-xl border-2 border-slate-200 text-sm font-medium" placeholder="Nazwa nagrody (np. Wyjście na basen)">
+                    </div>
+                    <div class="flex gap-2">
+                        <input id="new-reward-cost" type="number" inputmode="numeric" class="w-32 py-2 px-3 rounded-xl border-2 border-slate-200 text-sm font-bold" placeholder="Koszt (pkt)">
+                        <button onclick="addCustomReward()" class="flex-1 bg-emerald-500 text-white font-bold py-2 rounded-xl shadow-game-sm btn-press text-sm">
+                            Dodaj do sklepu
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lista istniejących nagród (do usuwania) -->
+                <div class="bg-white rounded-3xl p-4 border-2 border-slate-200 shadow-sm space-y-2">
+                    <h3 class="font-bold text-base text-slate-800">Edycja listy nagród</h3>
+                    <div id="parent-rewards-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+                </div>
+
+                <!-- Szybkie akcje (np. dodanie bonusowych punktów / reset) -->
+                <div class="bg-white rounded-3xl p-4 border-2 border-slate-200 shadow-sm space-y-3">
+                    <h3 class="font-bold text-base text-slate-800">Ustawienia gry</h3>
+                    <button onclick="toggleSuperHard()" id="super-hard-toggle-parent" class="w-full py-3 px-4 rounded-2xl border-2 transition-all btn-press flex items-center justify-between gap-3 bg-slate-50 border-slate-200 text-slate-700">
+                        <div class="flex items-center gap-2.5 text-left">
+                            <span class="text-xl leading-none">🔥</span>
+                            <div>
+                                <div class="font-bold text-sm leading-tight">Tryb Super Hard</div>
+                                <div class="text-[11px] font-medium opacity-80">Brak wariantów ABCD • 2× punkty</div>
+                            </div>
+                        </div>
+                        <div id="super-hard-pill-parent" class="w-12 h-7 rounded-full bg-slate-300 p-1 transition-colors flex items-center">
+                            <div class="w-5 h-5 rounded-full bg-white shadow-sm transition-transform"></div>
+                        </div>
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-3xl p-4 border-2 border-slate-200 shadow-sm space-y-3">
+                    <h3 class="font-bold text-base text-slate-800">Punkty i dane</h3>
+                    <div class="flex gap-2">
+                        <button onclick="parentAddBonusPoints(50)" class="flex-1 bg-amber-100 text-amber-800 border-2 border-amber-300 font-bold py-2.5 rounded-xl text-xs btn-press">+50 pkt bonusu</button>
+                        <button onclick="parentAddBonusPoints(100)" class="flex-1 bg-amber-100 text-amber-800 border-2 border-amber-300 font-bold py-2.5 rounded-xl text-xs btn-press">+100 pkt bonusu</button>
+                    </div>
+                    <button onclick="confirmResetProgress()" class="w-full bg-rose-50 text-rose-600 border-2 border-rose-200 font-bold py-2.5 rounded-xl text-xs btn-press">
+                        Zresetuj cały postęp dziecka
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- DOLNA NAWIGACJA (MOBILE) -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t-2 border-purple-100 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+        <div class="max-w-lg mx-auto grid grid-cols-4 px-2 py-2 gap-1">
+            <button onclick="switchTab('play')" id="nav-play" class="flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all">
+                <span class="text-2xl leading-none mb-0.5">🎮</span>
+                <span class="text-[11px] font-bold">Graj</span>
+            </button>
+            <button onclick="switchTab('rewards')" id="nav-rewards" class="flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all">
+                <span class="text-2xl leading-none mb-0.5">🎁</span>
+                <span class="text-[11px] font-bold">Nagrody</span>
+            </button>
+            <button onclick="switchTab('achievements')" id="nav-achievements" class="flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all">
+                <span class="text-2xl leading-none mb-0.5">🏅</span>
+                <span class="text-[11px] font-bold">Odznaki</span>
+            </button>
+            <button onclick="switchTab('parent')" id="nav-parent" class="flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all">
+                <span class="text-2xl leading-none mb-0.5">⚙️</span>
+                <span class="text-[11px] font-bold">Rodzic</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- MODAL: WYBÓR TABLICZKI MNOŻENIA -->
+    <div id="modal-mult" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-5 w-full max-w-sm border-4 border-sky-200 shadow-2xl pop-in space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-xl font-bold text-slate-800">Tabliczka mnożenia ✖️</h3>
+                <button onclick="closeModal('modal-mult')" class="text-2xl leading-none text-slate-400">✖</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="startMult('1-5')" class="bg-emerald-500 text-white font-bold py-3 rounded-2xl shadow-game-sm btn-press">Zakres 1–5</button>
+                <button onclick="startMult('1-10')" class="bg-sky-500 text-white font-bold py-3 rounded-2xl shadow-game-sm btn-press">Zakres 1–10</button>
+            </div>
+            <div class="text-xs font-bold text-slate-500 text-center uppercase tracking-wider pt-1">Lub wybierz konkretną liczbę</div>
+            <div class="grid grid-cols-4 gap-2" id="mult-specific-grid">
+                <!-- 2..9 generowane w JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: WYBÓR AWATARA -->
+    <div id="modal-avatar" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-5 w-full max-w-sm border-4 border-purple-200 shadow-2xl pop-in space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-xl font-bold text-slate-800">Wybierz swój awatar</h3>
+                <button onclick="closeModal('modal-avatar')" class="text-2xl leading-none text-slate-400">✖</button>
+            </div>
+            <div id="modal-avatar-grid" class="grid grid-cols-4 gap-2.5"></div>
+        </div>
+    </div>
+
+    <!-- MODAL: POTWIERDZENIE / WIADOMOŚĆ (zamiast alert/confirm) -->
+    <div id="modal-message" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-xs border-4 border-amber-200 shadow-2xl pop-in text-center space-y-4">
+            <div id="msg-emoji" class="text-5xl">🎉</div>
+            <h3 id="msg-title" class="text-xl font-bold text-slate-800">Świetnie!</h3>
+            <p id="msg-text" class="text-sm text-slate-600"></p>
+            <div id="msg-actions" class="flex gap-2 justify-center">
+                <button onclick="closeModal('modal-message')" class="bg-purple-600 text-white font-bold px-6 py-2.5 rounded-2xl shadow-game-sm btn-press">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. DANE I STAN APLIKACJI (LOCALSTORAGE)
+        // ============================================================
+        const STORAGE_KEY = 'matma_przygoda_v1';
+
+        const DEFAULT_REWARDS = [
+            { id: 'r1', emoji: '📺', title: '15 minut więcej na bajkę / tablet', cost: 150 },
+            { id: 'r2', emoji: '🎬', title: 'Wybór filmu na rodzinny wieczór', cost: 250 },
+            { id: 'r3', emoji: '🍦', title: 'Ulubiony deser / lody', cost: 200 },
+            { id: 'r4', emoji: '🍕', title: 'Wybór obiadu / pizzy na weekend', cost: 400 },
+            { id: 'r5', emoji: '🌙', title: 'Dodatkowe 30 minut przed spaniem w weekend', cost: 300 },
+            { id: 'r6', emoji: '✨', title: 'Nowa naklejka / drobiazg z kiosku', cost: 350 },
+            { id: 'r7', emoji: '🎲', title: 'Wspólna gra planszowa bez marudzenia', cost: 120 },
+        ];
+
+        const AVATARS = [
+            { id: 'fox', emoji: '🦊', name: 'Sprytny Lis', cost: 0 },
+            { id: 'cat', emoji: '🐱', name: 'Kotek', cost: 0 },
+            { id: 'unicorn', emoji: '🦄', name: 'Jednorożec', cost: 80 },
+            { id: 'dragon', emoji: '🐉', name: 'Smok', cost: 120 },
+            { id: 'rocket', emoji: '🚀', name: 'Astronauta', cost: 100 },
+            { id: 'lion', emoji: '🦁', name: 'Lew Król', cost: 150 },
+            { id: 'panda', emoji: '🐼', name: 'Panda', cost: 90 },
+            { id: 'robot', emoji: '🤖', name: 'Robo-Mózg', cost: 140 },
+            { id: 'crown', emoji: '👑', name: 'Mistrz Matmy', cost: 200 },
+        ];
+
+        const BADGES = [
+            { id: 'b_first10', emoji: '🌟', title: 'Pierwsze 10 zadań', desc: 'Rozwiąż 10 zadań poprawnie', check: s => s.stats.totalCorrect >= 10 },
+            { id: 'b_mult20', emoji: '✖️', title: 'Mistrz Mnożenia', desc: '20 poprawnych z mnożenia', check: s => (s.stats.byCat.mult || 0) >= 20 },
+            { id: 'b_streak10', emoji: '🔥', title: 'Seria 10 pod rząd!', desc: 'Osiągnij serię 10 odpowiedzi', check: s => s.bestStreak >= 10 },
+            { id: 'b_word10', emoji: '📖', title: 'Pogromca Zagadek', desc: '10 zadań tekstowych', check: s => (s.stats.byCat.word || 0) >= 10 },
+            { id: 'b_superhard10', emoji: '⚡', title: 'Mistrz Super Hard', desc: '10 poprawnych w Trybie Super Hard', check: s => (s.stats.superHardCorrect || 0) >= 10 },
+            { id: 'b_pts500', emoji: '💰', title: 'Skarbnik 500 pkt', desc: 'Zdobądź łącznie 500 punktów', check: s => s.stats.totalPointsEarned >= 500 },
+            { id: 'b_first_reward', emoji: '🎁', title: 'Pierwsza Nagroda', desc: 'Kup pierwszą nagrodę w sklepie', check: s => s.vouchers.length > 0 },
+        ];
+
+        // Bogaty bank zadań tekstowych (klasa 2 i 3)
+        const WORD_PROBLEMS = [
+            { q: 'Kasia ma 24 naklejki, a jej brat Tomek ma o 15 więcej. Ile naklejek ma Tomek?', ans: 39, hint: '„O 15 więcej” oznacza dodawanie: 24 + 15.' },
+            { q: 'W pudełku było 50 cukierków. Dzieci zjadły 18. Ile cukierków zostało w pudełku?', ans: 32, hint: 'Odejmij zjedzone cukierki: 50 − 18.' },
+            { q: 'Mama kupiła 4 siatki jabłek. W każdej siatce jest po 6 jabłek. Ile jabłek kupiła mama?', ans: 24, hint: 'Pomnóż liczbę siatek przez jabłka: 4 × 6.' },
+            { q: 'Na parkingu stało 36 samochodów. Odjechało 19 samochodów. Ile zostało?', ans: 17, hint: 'Odejmij 19 od 36 (najpierw 36 − 20, potem +1).' },
+            { q: 'Babcia upiekła 28 pierniczków i podzieliła je po równo między 4 wnuków. Ile pierniczków dostał każdy?', ans: 7, hint: 'Podziel 28 na 4 równe części: 28 : 4.' },
+            { q: 'Jeden zeszyt kosztuje 5 zł. Ile zapłacisz za 7 takich zeszytów?', ans: 35, hint: 'Pomnóż cenę przez liczbę zeszytów: 7 × 5.' },
+            { q: 'Lekcja trwa 45 minut. Minęło już 20 minut. Ile minut zostało do dzwonka?', ans: 25, hint: 'Odejmij 20 od 45.' },
+            { q: 'W klasie 3A jest 14 dziewczynek i 13 chłopców. Ilu uczniów jest w tej klasie?', ans: 27, hint: 'Dodaj dziewczynki i chłopców: 14 + 13.' },
+            { q: 'Pies Burek waży 12 kg, a kot Mruczek 4 kg. Ile razy cięższy jest pies od kota?', ans: 3, hint: 'Sprawdź, ile razy 4 mieści się w 12: 12 : 4.' },
+            { q: 'Zosia oszczędzała przez 6 tygodni po 5 zł tygodniowo. Ile pieniędzy zebrała?', ans: 30, hint: 'Pomnóż: 6 × 5.' },
+            { q: 'Na łące pasło się 42 owiec. Wróciło do zagrody 17. Ile owiec zostało na łące?', ans: 25, hint: 'Odejmij 17 od 42.' },
+            { q: 'W kinie w jednym rzędzie jest 8 foteli. Ile foteli jest w 5 takich rzędach?', ans: 40, hint: 'Pomnóż: 5 × 8.' },
+            { q: 'Tomek ma 100 zł. Kupił grę planszową za 64 zł. Ile złotych mu zostało?', ans: 36, hint: 'Odejmij 64 od 100.' },
+            { q: 'W koszyku są 3 tuziny jajek (1 tuzin to 12 sztuk). Ile to jajek?', ans: 36, hint: 'Dodaj trzy razy po 12: 12 + 12 + 12.' },
+            { q: 'Pociąg wyjechał o 10:15 i jechał 30 minut. Która była godzina, gdy dojechał? (podaj same minuty po 10)', ans: 45, hint: 'Dodaj 30 minut do 15 minut: 15 + 30.' },
+            { q: 'W 3 słoikach jest po 9 ogórków. Ile jest wszystkich ogórków?', ans: 27, hint: 'Pomnóż: 3 × 9.' },
+            { q: 'W autobusie było 35 osób. Na przystanku wysiadło 12, a wsiadło 5. Ile osób jest teraz?', ans: 28, hint: 'Najpierw 35 − 12 = 23, potem 23 + 5.' },
+            { q: 'Długość wstążki to 56 cm. Ola przecięła ją na 7 równych kawałków. Jak długi jest każdy kawałek?', ans: 8, hint: 'Podziel 56 na 7.' },
+        ];
+
+        function getTodayStr() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        const defaultState = {
+            points: 0,
+            streak: 0,
+            bestStreak: 0,
+            difficulty: 'medium',
+            superHard: false,
+            soundOn: true,
+            avatar: 'fox',
+            unlockedAvatars: ['fox', 'cat'],
+            rewards: [...DEFAULT_REWARDS],
+            vouchers: [], // { id, title, emoji, date, fulfilled }
+            daily: { date: getTodayStr(), count: 0, claimed: false },
+            stats: { totalCorrect: 0, totalPointsEarned: 0, superHardCorrect: 0, byCat: {} },
+            unlockedBadges: [],
+        };
+
+        let state = loadState();
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(defaultState));
+                const parsed = JSON.parse(raw);
+                // Reset dziennego celu, jeśli zmienił się dzień
+                if (!parsed.daily || parsed.daily.date !== getTodayStr()) {
+                    parsed.daily = { date: getTodayStr(), count: 0, claimed: false };
+                }
+                return { ...JSON.parse(JSON.stringify(defaultState)), ...parsed };
+            } catch (e) {
+                return JSON.parse(JSON.stringify(defaultState));
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+            updateHeaderUI();
+        }
+
+        // ============================================================
+        // 2. DŹWIĘKI (WEB AUDIO API) & KONFETTI
+        // ============================================================
+        let audioCtx = null;
+        function playTone(type) {
+            if (!state.soundOn) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'correct') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.exponentialRampToValueAtTime(140, now + 0.25);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+                    osc.start(now);
+                    osc.stop(now + 0.28);
+                } else if (type === 'buy') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(600, now);
+                    osc.frequency.setValueAtTime(800, now + 0.09);
+                    osc.frequency.setValueAtTime(1046.5, now + 0.18);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+                    osc.start(now);
+                    osc.stop(now + 0.45);
+                } else if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(420, now);
+                    gain.gain.setValueAtTime(0.07, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.06);
+                    osc.start(now);
+                    osc.stop(now + 0.06);
+                }
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            state.soundOn = !state.soundOn;
+            saveState();
+            if (state.soundOn) playTone('click');
+        }
+
+        // Proste konfetti na canvas
+        const confettiCanvas = document.getElementById('confetti-canvas');
+        const cCtx = confettiCanvas.getContext('2d');
+        let confettiParticles = [];
+
+        function resizeConfetti() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeConfetti);
+        resizeConfetti();
+
+        function fireConfetti(count = 45) {
+            const colors = ['#FF6B9D', '#9B5DE5', '#00BBF9', '#00F5D4', '#FEE440', '#FF9F1C'];
+            for (let i = 0; i < count; i++) {
+                confettiParticles.push({
+                    x: Math.random() * confettiCanvas.width,
+                    y: confettiCanvas.height * 0.25 + Math.random() * 50,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: -(Math.random() * 8 + 4),
+                    size: Math.random() * 8 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rot: Math.random() * 360,
+                    vRot: (Math.random() - 0.5) * 12,
+                    alpha: 1,
+                });
+            }
+            if (confettiParticles.length <= count) requestAnimationFrame(updateConfetti);
+        }
+
+        function updateConfetti() {
+            cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            confettiParticles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.32;
+                p.rot += p.vRot;
+                p.alpha -= 0.014;
+                cCtx.save();
+                cCtx.translate(p.x, p.y);
+                cCtx.rotate((p.rot * Math.PI) / 180);
+                cCtx.globalAlpha = Math.max(0, p.alpha);
+                cCtx.fillStyle = p.color;
+                cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                cCtx.restore();
+            });
+            confettiParticles = confettiParticles.filter(p => p.alpha > 0 && p.y < confettiCanvas.height + 20);
+            if (confettiParticles.length > 0) requestAnimationFrame(updateConfetti);
+        }
+
+        // ============================================================
+        // 3. NAWIGACJA I UI
+        // ============================================================
+        let currentTab = 'play';
+        let currentShopTab = 'parent';
+        let parentUnlocked = false;
+        let parentGateAnswer = 0;
+
+        function switchTab(tab) {
+            playTone('click');
+            currentTab = tab;
+            ['view-play', 'view-game', 'view-rewards', 'view-achievements', 'view-parent'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(`view-${tab}`).classList.remove('hidden');
+
+            ['play', 'rewards', 'achievements', 'parent'].forEach(t => {
+                const btn = document.getElementById(`nav-${t}`);
+                if (t === tab) {
+                    btn.classList.add('bg-purple-100', 'text-purple-700');
+                    btn.classList.remove('text-slate-500');
+                } else {
+                    btn.classList.remove('bg-purple-100', 'text-purple-700');
+                    btn.classList.add('text-slate-500');
+                }
+            });
+
+            if (tab === 'rewards') renderShop();
+            if (tab === 'achievements') renderAchievements();
+            if (tab === 'parent') setupParentTab();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateHeaderUI() {
+            const avObj = AVATARS.find(a => a.id === state.avatar) || AVATARS[0];
+            document.getElementById('header-avatar').textContent = avObj.emoji;
+            document.getElementById('header-title').textContent = avObj.name;
+            document.getElementById('header-points').textContent = state.points;
+            document.getElementById('header-streak').textContent = state.streak;
+            document.getElementById('shop-points').textContent = state.points;
+            document.getElementById('sound-toggle').textContent = state.soundOn ? '🔊' : '🔇';
+
+            // Cel dnia
+            const goal = 10;
+            const c = Math.min(state.daily.count, goal);
+            document.getElementById('daily-progress-bar').style.width = `${(c / goal) * 100}%`;
+            document.getElementById('daily-progress-text').textContent = `${c} / ${goal} zadań`;
+            const claimBtn = document.getElementById('daily-claim-btn');
+            const badge = document.getElementById('daily-reward-badge');
+            if (state.daily.claimed) {
+                claimBtn.classList.add('hidden');
+                badge.textContent = 'Odebrane ✅';
+                badge.className = 'bg-emerald-300 text-emerald-900 font-bold text-xs px-2.5 py-1 rounded-full';
+            } else if (state.daily.count >= goal) {
+                claimBtn.classList.remove('hidden');
+                badge.textContent = 'Gotowe!';
+            } else {
+                claimBtn.classList.add('hidden');
+                badge.textContent = '+50 pkt';
+                badge.className = 'bg-yellow-300 text-amber-900 font-bold text-xs px-2.5 py-1 rounded-full shadow-sm';
+            }
+
+            // Licznik kuponów do realizacji
+            const unfulfilled = state.vouchers.filter(v => !v.fulfilled).length;
+            const vBadge = document.getElementById('voucher-count-badge');
+            if (unfulfilled > 0) {
+                vBadge.textContent = unfulfilled;
+                vBadge.classList.remove('hidden');
+            } else {
+                vBadge.classList.add('hidden');
+            }
+
+            // Wygląd przycisków poziomu trudności
+            ['easy', 'medium', 'hard'].forEach(d => {
+                const el = document.getElementById(`diff-${d}`);
+                if (state.difficulty === d) {
+                    const colors = {
+                        easy: 'bg-emerald-500 text-white border-emerald-600 shadow-game-sm',
+                        medium: 'bg-sky-500 text-white border-sky-600 shadow-game-sm',
+                        hard: 'bg-purple-600 text-white border-purple-700 shadow-game-sm'
+                    };
+                    el.className = `py-2.5 px-2 rounded-2xl border-2 font-bold text-sm btn-press transition-all flex flex-col items-center ${colors[d]}`;
+                } else {
+                    el.className = 'py-2.5 px-2 rounded-2xl border-2 border-slate-200 bg-slate-50 text-slate-600 font-bold text-sm btn-press transition-all flex flex-col items-center';
+                }
+            });
+
+            // Wygląd przełączników Trybu Super Hard
+            ['home', 'parent'].forEach(loc => {
+                const btn = document.getElementById(`super-hard-toggle-${loc}`);
+                const pill = document.getElementById(`super-hard-pill-${loc}`);
+                if (!btn || !pill) return;
+                if (state.superHard) {
+                    btn.className = `${loc === 'home' ? 'mt-3 ' : ''}w-full py-3 px-4 rounded-2xl border-2 transition-all btn-press flex items-center justify-between gap-3 bg-gradient-to-r from-orange-500 to-rose-500 border-rose-600 text-white shadow-game-sm`;
+                    pill.className = 'w-12 h-7 rounded-full bg-yellow-300 p-1 transition-colors flex items-center justify-end';
+                } else {
+                    btn.className = `${loc === 'home' ? 'mt-3 ' : ''}w-full py-3 px-4 rounded-2xl border-2 transition-all btn-press flex items-center justify-between gap-3 bg-slate-50 border-slate-200 text-slate-700`;
+                    pill.className = 'w-12 h-7 rounded-full bg-slate-300 p-1 transition-colors flex items-center justify-start';
+                }
+            });
+        }
+
+        function setDifficulty(diff) {
+            playTone('click');
+            state.difficulty = diff;
+            saveState();
+        }
+
+        function toggleSuperHard() {
+            playTone('click');
+            state.superHard = !state.superHard;
+            if (state.superHard) {
+                inputMode = 'numpad';
+            }
+            saveState();
+            updateInputModeUI();
+        }
+
+        // ============================================================
+        // 4. LOGIKA GRY I GENEROWANIE ZADAŃ
+        // ============================================================
+        let currentCategory = 'addsub';
+        let currentMultConfig = '1-10';
+        let currentQ = null;
+        let answered = false;
+        let hintUsed = false;
+        let inputMode = 'choices';
+        let numpadValue = '';
+
+        function rand(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function addPoints(pts) {
+            state.points += pts;
+            state.stats.totalPointsEarned += pts;
+        }
+
+        function claimDailyQuest() {
+            if (state.daily.claimed || state.daily.count < 10) return;
+            state.daily.claimed = true;
+            addPoints(50);
+            playTone('buy');
+            fireConfetti(60);
+            saveState();
+            showModalMessage('🎁', 'Cel dnia wykonany!', 'Otrzymujesz bonus +50 punktów!');
+        }
+
+        function startCategory(cat) {
+            playTone('click');
+            currentCategory = cat;
+            document.getElementById('view-play').classList.add('hidden');
+            document.getElementById('view-game').classList.remove('hidden');
+            if (state.superHard) inputMode = 'numpad';
+            nextQuestion();
+        }
+
+        function openMultPicker() {
+            playTone('click');
+            const grid = document.getElementById('mult-specific-grid');
+            grid.innerHTML = '';
+            for (let i = 2; i <= 9; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'bg-sky-100 hover:bg-sky-200 text-sky-800 border-2 border-sky-300 font-bold py-2.5 rounded-2xl btn-press';
+                btn.textContent = `× ${i}`;
+                btn.onclick = () => startMult(String(i));
+                grid.appendChild(btn);
+            }
+            document.getElementById('modal-mult').classList.remove('hidden');
+        }
+
+        function startMult(config) {
+            currentMultConfig = config;
+            closeModal('modal-mult');
+            startCategory('mult');
+        }
+
+        function exitGame() {
+            playTone('click');
+            switchTab('play');
+        }
+
+        function generateQuestion() {
+            let cat = currentCategory;
+            if (cat === 'mixed') {
+                const pool = ['addsub', 'mult', 'div', 'order', 'word'];
+                cat = pool[rand(0, pool.length - 1)];
+            }
+
+            const diff = state.difficulty;
+            const basePts = diff === 'easy' ? 10 : diff === 'medium' ? 20 : 35;
+            const bonus = currentCategory === 'mixed' ? 5 : 0;
+
+            if (cat === 'addsub') {
+                const max = diff === 'easy' ? 20 : diff === 'medium' ? 50 : 100;
+                const isAdd = Math.random() > 0.5;
+                if (isAdd) {
+                    const a = rand(2, Math.floor(max * 0.7));
+                    const b = rand(2, max - a);
+                    return {
+                        cat: 'addsub', label: 'Dodawanie', points: basePts + bonus,
+                        text: `${a} + ${b} = ?`, ans: a + b,
+                        hint: `Dodaj najpierw dziesiątki, a potem jedności do ${a}.`
+                    };
+                } else {
+                    const a = rand(Math.floor(max * 0.4), max);
+                    const b = rand(2, a - 1);
+                    return {
+                        cat: 'addsub', label: 'Odejmowanie', points: basePts + bonus,
+                        text: `${a} − ${b} = ?`, ans: a - b,
+                        hint: `Policz, ile brakuje od ${b} do ${a}.`
+                    };
+                }
+            }
+
+            if (cat === 'mult') {
+                let a, b;
+                if (currentMultConfig === '1-5') {
+                    a = rand(1, 5); b = rand(1, 5);
+                } else if (currentMultConfig === '1-10') {
+                    a = rand(2, diff === 'easy' ? 6 : 10);
+                    b = rand(2, 10);
+                } else {
+                    a = parseInt(currentMultConfig, 10);
+                    b = rand(1, 10);
+                }
+                return {
+                    cat: 'mult', label: 'Mnożenie', points: basePts + bonus,
+                    text: `${a} × ${b} = ?`, ans: a * b,
+                    hint: `Dodaj liczbę ${a} do siebie ${b} razy.`
+                };
+            }
+
+            if (cat === 'div') {
+                const maxD = diff === 'easy' ? 5 : diff === 'medium' ? 8 : 10;
+                const b = rand(2, maxD);
+                const ans = rand(2, maxD);
+                const a = b * ans;
+                return {
+                    cat: 'div', label: 'Dzielenie', points: basePts + bonus,
+                    text: `${a} : ${b} = ?`, ans,
+                    hint: `Zastanów się: jaka liczba pomnożona przez ${b} da ${a}?`
+                };
+            }
+
+            if (cat === 'order') {
+                const a = rand(2, diff === 'easy' ? 5 : 9);
+                const b = rand(2, diff === 'easy' ? 5 : 9);
+                const c = rand(2, diff === 'easy' ? 10 : 20);
+                if (Math.random() > 0.5) {
+                    return {
+                        cat: 'order', label: 'Kolejność działań', points: basePts + bonus,
+                        text: `${c} + ${a} × ${b} = ?`, ans: c + a * b,
+                        hint: `Najpierw wykonaj mnożenie: ${a} × ${b} = ${a * b}, a potem dodaj ${c}.`
+                    };
+                } else {
+                    const x = rand(2, 8), y = rand(1, 6), z = rand(2, 5);
+                    return {
+                        cat: 'order', label: 'Kolejność działań', points: basePts + bonus,
+                        text: `(${x} + ${y}) × ${z} = ?`, ans: (x + y) * z,
+                        hint: `Najpierw oblicz nawias: ${x} + ${y} = ${x + y}, potem pomnóż przez ${z}.`
+                    };
+                }
+            }
+
+            // Zadania tekstowe
+            const wp = WORD_PROBLEMS[rand(0, WORD_PROBLEMS.length - 1)];
+            return {
+                cat: 'word', label: 'Zadanie tekstowe', points: basePts + bonus + 5,
+                text: wp.q, ans: wp.ans, hint: wp.hint
+            };
+        }
+
+        function renderChoices(correct) {
+            const set = new Set([correct]);
+            while (set.size < 4) {
+                let offset = rand(-8, 8);
+                if (offset === 0) offset = 2;
+                const wrong = correct + offset;
+                if (wrong >= 0) set.add(wrong);
+            }
+            const arr = Array.from(set).sort(() => Math.random() - 0.5);
+            const colors = [
+                'bg-sky-400 border-sky-500',
+                'bg-pink-400 border-pink-500',
+                'bg-amber-400 border-amber-500',
+                'bg-emerald-400 border-emerald-500'
+            ];
+            const container = document.getElementById('choices-container');
+            container.innerHTML = '';
+            arr.forEach((val, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `${colors[idx]} text-white text-3xl font-bold py-5 rounded-3xl border-b-4 shadow-game btn-press transition-all`;
+                btn.textContent = val;
+                btn.onclick = () => checkAnswer(val, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function nextQuestion() {
+            currentQ = generateQuestion();
+            answered = false;
+            hintUsed = false;
+            numpadValue = '';
+
+            document.getElementById('game-category-label').textContent = currentQ.label;
+            document.getElementById('question-text').textContent = currentQ.text;
+            document.getElementById('question-text').className = currentQ.cat === 'word'
+                ? 'text-xl font-bold text-slate-800 my-3 leading-relaxed text-left bg-pink-50/70 p-4 rounded-2xl border-2 border-pink-100'
+                : 'text-4xl font-bold text-slate-800 my-5 leading-snug tracking-tight';
+
+            const displayPts = state.superHard ? currentQ.points * 2 : currentQ.points;
+            document.getElementById('q-points-badge').textContent = state.superHard ? `🔥 +${displayPts} pkt (x2!)` : `+${displayPts} pkt`;
+            document.getElementById('hint-box').classList.add('hidden');
+            document.getElementById('hint-btn').disabled = false;
+            document.getElementById('hint-btn').classList.remove('opacity-50');
+            document.getElementById('feedback-box').classList.add('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+            document.getElementById('numpad-display').textContent = '?';
+
+            if (!state.superHard) {
+                renderChoices(currentQ.ans);
+            }
+            updateInputModeUI();
+        }
+        function toggleInputMode() {
+            if (state.superHard) return;
+            playTone('click');
+            inputMode = inputMode === 'choices' ? 'numpad' : 'choices';
+            updateInputModeUI();
+        }
+
+        function updateInputModeUI() {
+            const btn = document.getElementById('input-mode-btn');
+            if (state.superHard) {
+                document.getElementById('choices-container').classList.add('hidden');
+                document.getElementById('numpad-container').classList.remove('hidden');
+                btn.textContent = '🔥 Super Hard';
+                btn.className = 'bg-rose-500 border-2 border-rose-600 px-3 py-2 rounded-2xl font-bold text-white text-xs shadow-game-sm';
+                return;
+            }
+            btn.className = 'bg-sky-50 border-2 border-sky-200 px-3 py-2 rounded-2xl font-bold text-sky-700 text-xs shadow-game-sm btn-press';
+            if (inputMode === 'choices') {
+                document.getElementById('choices-container').classList.remove('hidden');
+                document.getElementById('numpad-container').classList.add('hidden');
+                btn.textContent = '⌨️ Klawiatura';
+            } else {
+                document.getElementById('choices-container').classList.add('hidden');
+                document.getElementById('numpad-container').classList.remove('hidden');
+                btn.textContent = '🔲 Wybór (4)';
+            }
+        }
+
+        function numpadPress(digit) {
+            if (answered) return;
+            playTone('click');
+            if (numpadValue.length >= 4) return;
+            numpadValue += digit;
+            document.getElementById('numpad-display').textContent = numpadValue;
+        }
+
+        function numpadClear() {
+            if (answered) return;
+            playTone('click');
+            numpadValue = numpadValue.slice(0, -1);
+            document.getElementById('numpad-display').textContent = numpadValue || '?';
+        }
+
+        function submitNumpad() {
+            if (answered || numpadValue === '') return;
+            checkAnswer(parseInt(numpadValue, 10), null);
+        }
+
+        function useHint() {
+            if (hintUsed || answered) return;
+            playTone('click');
+            hintUsed = true;
+            const box = document.getElementById('hint-box');
+            box.textContent = `💡 ${currentQ.hint}`;
+            box.classList.remove('hidden');
+            document.getElementById('hint-btn').disabled = true;
+            document.getElementById('hint-btn').classList.add('opacity-50');
+            document.getElementById('q-points-badge').textContent = `+${Math.ceil(currentQ.points / 2)} pkt (podpowiedź)`;
+        }
+
+        function checkAnswer(val, clickedBtn) {
+            if (answered) return;
+            answered = true;
+            const fb = document.getElementById('feedback-box');
+            const isCorrect = val === currentQ.ans;
+
+            // Zablokuj przyciski wyboru
+            document.querySelectorAll('#choices-container button').forEach(b => {
+                b.disabled = true;
+                if (parseInt(b.textContent, 10) === currentQ.ans) {
+                    b.className = 'bg-emerald-500 border-emerald-600 text-white text-3xl font-bold py-5 rounded-3xl border-b-4 shadow-game';
+                } else if (b !== clickedBtn) {
+                    b.classList.add('opacity-40');
+                }
+            });
+
+            if (isCorrect) {
+                state.streak += 1;
+                if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+                state.stats.totalCorrect += 1;
+                state.stats.byCat[currentQ.cat] = (state.stats.byCat[currentQ.cat] || 0) + 1;
+                if (state.superHard) {
+                    state.stats.superHardCorrect = (state.stats.superHardCorrect || 0) + 1;
+                }
+                state.daily.count += 1;
+
+                const baseEarned = hintUsed ? Math.ceil(currentQ.points / 2) : currentQ.points;
+                const earned = state.superHard ? baseEarned * 2 : baseEarned;
+                const streakBonus = state.streak > 0 && state.streak % 5 === 0 ? 15 : 0;
+                addPoints(earned + streakBonus);
+
+                playTone('correct');
+                fireConfetti(state.superHard || streakBonus > 0 ? 60 : 28);
+
+                fb.className = 'mt-4 rounded-2xl p-3.5 text-center font-bold pop-in bg-emerald-100 text-emerald-700 border-2 border-emerald-300';
+                const shTag = state.superHard ? ' (Super Hard x2!)' : '';
+                fb.innerHTML = streakBonus > 0
+                    ? `🎉 Super! +${earned} pkt${shTag} i BONUS +${streakBonus} pkt za serię ${state.streak}! 🔥`
+                    : `🎉 Brawo! Poprawna odpowiedź (+${earned} pkt${shTag})`;
+
+                checkNewBadges();
+            } else {
+                state.streak = 0;
+                playTone('wrong');
+                document.getElementById('question-card').classList.add('shake');
+                setTimeout(() => document.getElementById('question-card').classList.remove('shake'), 450);
+
+                fb.className = 'mt-4 rounded-2xl p-3.5 text-center font-bold pop-in bg-rose-100 text-rose-700 border-2 border-rose-300';
+                fb.innerHTML = `Nie tym razem! Poprawny wynik to <span class="text-xl underline">${currentQ.ans}</span>.<br><span class="text-xs font-medium text-rose-600">${currentQ.hint}</span>`;
+            }
+
+            fb.classList.remove('hidden');
+            document.getElementById('next-btn').classList.remove('hidden');
+            saveState();
+        }
+
+        function checkNewBadges() {
+            BADGES.forEach(b => {
+                if (!state.unlockedBadges.includes(b.id) && b.check(state)) {
+                    state.unlockedBadges.push(b.id);
+                    setTimeout(() => {
+                        fireConfetti(60);
+                        showModalMessage(b.emoji, 'Nowa Odznaka! 🏅', `Odblokowałeś odznakę: "${b.title}"!`);
+                    }, 400);
+                }
+            });
+        }
+
+        // ============================================================
+        // 5. SKLEP Z NAGRODAMI I AWATARY
+        // ============================================================
+        function switchShopTab(tab) {
+            playTone('click');
+            currentShopTab = tab;
+            ['parent', 'avatars', 'vouchers'].forEach(t => {
+                const btn = document.getElementById(`shop-tab-${t}`);
+                const content = document.getElementById(`shop-content-${t}`);
+                if (t === tab) {
+                    btn.className = 'py-2 rounded-xl font-bold text-xs transition-all bg-purple-600 text-white shadow-sm relative';
+                    content.classList.remove('hidden');
+                } else {
+                    btn.className = 'py-2 rounded-xl font-bold text-xs transition-all text-slate-600 hover:bg-purple-50 relative';
+                    content.classList.add('hidden');
+                }
+            });
+            renderShop();
+        }
+
+        function renderShop() {
+            document.getElementById('shop-points').textContent = state.points;
+
+            // Nagrody od rodziców
+            const pContainer = document.getElementById('shop-content-parent');
+            pContainer.innerHTML = '';
+            state.rewards.forEach(r => {
+                const canAfford = state.points >= r.cost;
+                const el = document.createElement('div');
+                el.className = 'bg-white rounded-3xl p-4 border-2 border-purple-100 shadow-sm flex items-center justify-between gap-3';
+                el.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="text-4xl bg-amber-50 w-14 h-14 rounded-2xl flex items-center justify-center border-2 border-amber-100 shrink-0">${r.emoji}</div>
+                        <div>
+                            <div class="font-bold text-slate-800 text-sm leading-tight">${r.title}</div>
+                            <div class="text-xs font-bold text-amber-600 mt-1">⭐ ${r.cost} pkt</div>
+                        </div>
+                    </div>
+                    <button onclick="buyReward('${r.id}')" class="px-4 py-2.5 rounded-2xl font-bold text-xs shrink-0 btn-press ${canAfford ? 'bg-emerald-500 text-white shadow-game-sm' : 'bg-slate-100 text-slate-400'}">
+                        ${canAfford ? 'Odbierz' : 'Za mało'}
+                    </button>
+                `;
+                pContainer.appendChild(el);
+            });
+
+            // Awatary
+            const aContainer = document.getElementById('shop-content-avatars');
+            aContainer.innerHTML = '';
+            AVATARS.forEach(a => {
+                const unlocked = state.unlockedAvatars.includes(a.id);
+                const selected = state.avatar === a.id;
+                const el = document.createElement('button');
+                el.className = `rounded-3xl p-3 border-2 text-center flex flex-col items-center justify-between btn-press ${selected ? 'bg-purple-100 border-purple-500' : unlocked ? 'bg-white border-emerald-200' : 'bg-slate-50 border-slate-200'}`;
+                el.innerHTML = `
+                    <span class="text-4xl mb-1">${a.emoji}</span>
+                    <span class="text-[11px] font-bold text-slate-700 leading-tight mb-1">${a.name}</span>
+                    ${selected ? '<span class="text-[10px] bg-purple-600 text-white px-2 py-0.5 rounded-full font-bold">Używasz</span>'
+                      : unlocked ? '<span class="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold">Masz</span>'
+                      : `<span class="text-[10px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold">⭐ ${a.cost}</span>`}
+                `;
+                el.onclick = () => selectOrBuyAvatar(a);
+                aContainer.appendChild(el);
+            });
+
+            // Kupony (odebrane do realizacji)
+            const vContainer = document.getElementById('shop-content-vouchers');
+            vContainer.innerHTML = '';
+            if (state.vouchers.length === 0) {
+                vContainer.innerHTML = '<div class="bg-white rounded-3xl p-6 text-center text-slate-500 text-sm border-2 border-dashed border-slate-200">Nie masz jeszcze żadnych kuponów. Zbieraj punkty i wymieniaj je na nagrody! 🎁</div>';
+            } else {
+                state.vouchers.slice().reverse().forEach(v => {
+                    const el = document.createElement('div');
+                    el.className = `rounded-3xl p-4 border-2 flex items-center justify-between gap-3 ${v.fulfilled ? 'bg-slate-50 border-slate-200 opacity-70' : 'bg-gradient-to-r from-amber-50 to-orange-50 border-amber-300 shadow-sm'}`;
+                    el.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <span class="text-3xl">${v.emoji}</span>
+                            <div>
+                                <div class="font-bold text-sm text-slate-800">${v.title}</div>
+                                <div class="text-[11px] text-slate-500">Odebrano: ${v.date}</div>
+                            </div>
+                        </div>
+                        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0 ${v.fulfilled ? 'bg-slate-200 text-slate-600' : 'bg-amber-400 text-amber-950'}">
+                            ${v.fulfilled ? 'Zrealizowane ✅' : 'Do realizacji'}
+                        </span>
+                    `;
+                    vContainer.appendChild(el);
+                });
+            }
+        }
+
+        function buyReward(id) {
+            const reward = state.rewards.find(r => r.id === id);
+            if (!reward) return;
+            if (state.points < reward.cost) {
+                playTone('wrong');
+                showModalMessage('😅', 'Jeszcze chwilkę!', `Brakuje Ci ${reward.cost - state.points} pkt do tej nagrody. Rozwiąż jeszcze kilka zadań!`);
+                return;
+            }
+            state.points -= reward.cost;
+            state.vouchers.push({
+                id: 'v_' + Date.now(),
+                title: reward.title,
+                emoji: reward.emoji,
+                date: getTodayStr(),
+                fulfilled: false
+            });
+            playTone('buy');
+            fireConfetti(60);
+            checkNewBadges();
+            saveState();
+            renderShop();
+            showModalMessage('🎟️', 'Nagroda odebrana!', `Kupon „${reward.title}” czeka w zakładce Kupony. Pokaż go Rodzicowi!`);
+        }
+
+        function selectOrBuyAvatar(a) {
+            if (state.unlockedAvatars.includes(a.id)) {
+                state.avatar = a.id;
+                playTone('click');
+                saveState();
+                renderShop();
+                return;
+            }
+            if (state.points < a.cost) {
+                playTone('wrong');
+                showModalMessage('🔒', 'Za mało punktów', `Ten awatar kosztuje ${a.cost} pkt.`);
+                return;
+            }
+            state.points -= a.cost;
+            state.unlockedAvatars.push(a.id);
+            state.avatar = a.id;
+            playTone('buy');
+            fireConfetti(45);
+            saveState();
+            renderShop();
+            showModalMessage(a.emoji, 'Nowy Awatar!', `Odblokowałeś awatar: ${a.name}!`);
+        }
+
+        function openAvatarPicker() {
+            playTone('click');
+            const grid = document.getElementById('modal-avatar-grid');
+            grid.innerHTML = '';
+            AVATARS.filter(a => state.unlockedAvatars.includes(a.id)).forEach(a => {
+                const btn = document.createElement('button');
+                btn.className = `text-4xl p-3 rounded-2xl border-2 btn-press ${state.avatar === a.id ? 'bg-purple-100 border-purple-500' : 'bg-slate-50 border-slate-200'}`;
+                btn.textContent = a.emoji;
+                btn.onclick = () => {
+                    state.avatar = a.id;
+                    saveState();
+                    closeModal('modal-avatar');
+                };
+                grid.appendChild(btn);
+            });
+            document.getElementById('modal-avatar').classList.remove('hidden');
+        }
+
+        // ============================================================
+        // 6. OSIĄGNIĘCIA
+        // ============================================================
+        function renderAchievements() {
+            document.getElementById('stat-total-solved').textContent = state.stats.totalCorrect;
+            document.getElementById('stat-best-streak').textContent = state.bestStreak;
+            document.getElementById('stat-total-points').textContent = state.stats.totalPointsEarned;
+
+            const grid = document.getElementById('badges-grid');
+            grid.innerHTML = '';
+            BADGES.forEach(b => {
+                const unlocked = state.unlockedBadges.includes(b.id);
+                const el = document.createElement('div');
+                el.className = `rounded-3xl p-4 border-2 text-center ${unlocked ? 'bg-white border-amber-300 shadow-sm' : 'bg-slate-100/70 border-slate-200 opacity-60 grayscale'}`;
+                el.innerHTML = `
+                    <div class="text-4xl mb-1.5">${b.emoji}</div>
+                    <div class="font-bold text-sm text-slate-800 leading-tight">${b.title}</div>
+                    <div class="text-[11px] text-slate-500 mt-1">${b.desc}</div>
+                    ${unlocked ? '<div class="mt-2 inline-block bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full">Zdobyte ✅</div>' : ''}
+                `;
+                grid.appendChild(el);
+            });
+        }
+
+        // ============================================================
+        // 7. PANEL RODZICA
+        // ============================================================
+        function setupParentTab() {
+            if (parentUnlocked) {
+                document.getElementById('parent-gate').classList.add('hidden');
+                document.getElementById('parent-dashboard').classList.remove('hidden');
+                renderParentDashboard();
+            } else {
+                const a = rand(12, 19), b = rand(3, 5), c = rand(4, 15);
+                parentGateAnswer = a * b + c;
+                document.getElementById('parent-gate-question').textContent = `${a} × ${b} + ${c} = ?`;
+                document.getElementById('parent-gate-input').value = '';
+                document.getElementById('parent-gate-error').classList.add('hidden');
+                document.getElementById('parent-gate').classList.remove('hidden');
+                document.getElementById('parent-dashboard').classList.add('hidden');
+            }
+        }
+
+        function checkParentGate() {
+            const val = parseInt(document.getElementById('parent-gate-input').value, 10);
+            if (val === parentGateAnswer) {
+                parentUnlocked = true;
+                playTone('correct');
+                setupParentTab();
+            } else {
+                playTone('wrong');
+                document.getElementById('parent-gate-error').classList.remove('hidden');
+            }
+        }
+
+        function lockParentPanel() {
+            parentUnlocked = false;
+            setupParentTab();
+        }
+
+        function renderParentDashboard() {
+            // Kupony
+            const vList = document.getElementById('parent-vouchers-list');
+            vList.innerHTML = '';
+            const pending = state.vouchers.filter(v => !v.fulfilled);
+            if (pending.length === 0) {
+                vList.innerHTML = '<p class="text-xs text-slate-400">Brak oczekujących kuponów.</p>';
+            } else {
+                pending.forEach(v => {
+                    const el = document.createElement('div');
+                    el.className = 'flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 p-2.5 rounded-2xl';
+                    el.innerHTML = `
+                        <div class="text-xs font-bold text-slate-800">${v.emoji} ${v.title}</div>
+                        <button onclick="fulfillVoucher('${v.id}')" class="bg-emerald-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl shrink-0 btn-press">Zrealizowano ✅</button>
+                    `;
+                    vList.appendChild(el);
+                });
+            }
+
+            // Nagrody
+            const rList = document.getElementById('parent-rewards-list');
+            rList.innerHTML = '';
+            state.rewards.forEach(r => {
+                const el = document.createElement('div');
+                el.className = 'flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 p-2 rounded-xl';
+                el.innerHTML = `
+                    <div class="text-xs font-medium text-slate-700">${r.emoji} <b>${r.title}</b> (${r.cost} pkt)</div>
+                    <button onclick="deleteReward('${r.id}')" class="text-rose-500 font-bold text-xs px-2 py-1">Usuń</button>
+                `;
+                rList.appendChild(el);
+            });
+        }
+
+        function fulfillVoucher(id) {
+            const v = state.vouchers.find(x => x.id === id);
+            if (v) v.fulfilled = true;
+            saveState();
+            renderParentDashboard();
+            playTone('click');
+        }
+
+        function addCustomReward() {
+            const emoji = document.getElementById('new-reward-emoji').value.trim() || '🎁';
+            const title = document.getElementById('new-reward-title').value.trim();
+            const cost = parseInt(document.getElementById('new-reward-cost').value, 10);
+            if (!title || isNaN(cost) || cost <= 0) {
+                showModalMessage('⚠️', 'Uzupełnij pola', 'Podaj nazwę nagrody i poprawną liczbę punktów.');
+                return;
+            }
+            state.rewards.push({ id: 'r_' + Date.now(), emoji, title, cost });
+            document.getElementById('new-reward-title').value = '';
+            document.getElementById('new-reward-cost').value = '';
+            saveState();
+            renderParentDashboard();
+            playTone('buy');
+        }
+
+        function deleteReward(id) {
+            state.rewards = state.rewards.filter(r => r.id !== id);
+            saveState();
+            renderParentDashboard();
+        }
+
+        function parentAddBonusPoints(pts) {
+            addPoints(pts);
+            saveState();
+            playTone('buy');
+            showModalMessage('⭐', 'Bonus dodany!', `Dodano +${pts} punktów na konto dziecka.`);
+        }
+
+        function confirmResetProgress() {
+            const actions = document.getElementById('msg-actions');
+            document.getElementById('msg-emoji').textContent = '⚠️';
+            document.getElementById('msg-title').textContent = 'Zresetować wszystko?';
+            document.getElementById('msg-text').textContent = 'Wszystkie punkty, odznaki i kupony zostaną wykasowane.';
+            actions.innerHTML = `
+                <button onclick="closeModal('modal-message')" class="bg-slate-200 text-slate-700 font-bold px-5 py-2.5 rounded-2xl btn-press">Anuluj</button>
+                <button onclick="executeReset()" class="bg-rose-500 text-white font-bold px-5 py-2.5 rounded-2xl btn-press">Resetuj</button>
+            `;
+            document.getElementById('modal-message').classList.remove('hidden');
+        }
+
+        function executeReset() {
+            state = JSON.parse(JSON.stringify(defaultState));
+            saveState();
+            closeModal('modal-message');
+            renderParentDashboard();
+            showModalMessage('✅', 'Zresetowano', 'Aplikacja została przywrócona do ustawień początkowych.');
+        }
+
+        // ============================================================
+        // 8. MODALE I START
+        // ============================================================
+        function showModalMessage(emoji, title, text) {
+            document.getElementById('msg-emoji').textContent = emoji;
+            document.getElementById('msg-title').textContent = title;
+            document.getElementById('msg-text').textContent = text;
+            document.getElementById('msg-actions').innerHTML = `<button onclick="closeModal('modal-message')" class="bg-purple-600 text-white font-bold px-6 py-2.5 rounded-2xl shadow-game-sm btn-press">OK</button>`;
+            document.getElementById('modal-message').classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // Inicjalizacja aplikacji
+        updateHeaderUI();
+        switchTab('play');
+        switchShopTab('parent');
+    </script>
+</body>
+</html>
